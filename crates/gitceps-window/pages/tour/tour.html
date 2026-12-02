@@ -101,6 +101,13 @@
   button.default { background: var(--accent); color: var(--on-accent); box-shadow: none; min-width: 90px; }
   button.link { padding: 0; min-height: 0; background: none; box-shadow: none; color: var(--accent); }
   :focus-visible { outline: 3px solid color-mix(in srgb, AccentColor 45%, transparent); outline-offset: 1px; }
+
+  /* The window is never this narrow. A browser can be, and there the list of steps goes above the step. */
+  @media (max-width: 620px) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .steps { overflow: visible; }
+    .main { border-left: 0; border-top: 1px solid var(--line); }
+  }
 </style>
 </head>
 <body>
