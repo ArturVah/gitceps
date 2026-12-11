@@ -18,7 +18,6 @@ use crate::git::{files, git};
 /// The reactions a step may name: REVIEW in gitceps-window's scenes.js, without "finale", which the page plays itself.
 const REACTIONS: [&str; 7] = ["intro", "nod", "inspect", "guard", "alarm", "nitpick", "unsure"];
 const BUBBLE_LIMIT: usize = 28; // characters that fit his speech bubble
-const STEP_LIMIT: usize = 7;
 const CARD_LIMIT: usize = 300; // rows a card carries; for more, its link opens the file
 
 pub struct TourCheck {
@@ -108,11 +107,10 @@ impl TourCheck {
 
     /// The page, or every problem found, so the agent can fix them all in one go.
     pub fn page(mut self) -> Result<Page> {
-        let step_count = self.tour.steps.len();
-        if !(1..=STEP_LIMIT).contains(&step_count) {
-            self.problems.push(format!(
-                "A tour has 1 to {STEP_LIMIT} steps; this one has {step_count}. Split a bigger change into several tours."
-            ));
+        // A tour is as long as its change needs, so the number of steps has no upper limit.
+        if self.tour.steps.is_empty() {
+            self.problems
+                .push("A tour needs at least one step; this one has none.".to_string());
         }
 
         let mut shown: HashSet<Change> = HashSet::new();

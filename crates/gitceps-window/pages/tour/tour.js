@@ -111,12 +111,20 @@ function progress() {
   $("meter").style.width = tour.shownLines ? `${100 * n / tour.shownLines}%` : "100%";
 }
 
+// A long tour's list of steps scrolls. This moves the list, and only the list, so the step being read shows.
+function keepInView(button) {
+  const list = $("steps"), top = button.offsetTop - list.offsetTop;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (top + button.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + button.offsetHeight - list.clientHeight;
+}
+
 function drawSteps() {
   $("position").textContent = finished ? "Done" : started ? `${current + 1} of ${tour.steps.length}` : "";
   $("steps").querySelectorAll(".step").forEach((button, i) => {
     const here = i === current && !finished;
     button.className = "step " + (here ? "current" : read[i] ? "done" : "");
     button.querySelector(".mark").textContent = here ? "▸" : read[i] ? "✓" : "○";
+    if (here) keepInView(button);
   });
 }
 

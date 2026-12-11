@@ -5,7 +5,7 @@ description: Shows a pull request, a commit or a range of commits as a step-by-s
 
 # Gitceps tour
 
-You review a change and write a tour of it: a few steps in the order the code runs, each showing only the
+You review a change and write a tour of it: steps in the order the code runs, each showing only the
 lines that matter, with a plain explanation and Push Bro's take. Gitceps checks the tour against the real
 diff and shows it in a floating panel. The person reviewing reads every step, clicks "Got It" to
 move on, and decides what to do. Your job is to make that review fast and correct, never to replace it.
@@ -52,7 +52,8 @@ when the user asks for a fresh tour.
    read the code around it: its callers, what it calls, schemas, migrations and config.
 3. **Find the flow.** Start where a request or event enters (a route, a handler, a CLI command, a job, a UI
    event) and follow it through the changed code. Related changes become one step, and the steps go in the
-   order the code runs, not the order of the files.
+   order the code runs, not the order of the files. A big change has several flows: take them one at a time,
+   each from where it enters to where it ends, in the order you would explain them to a colleague.
 4. **Review each step:**
    - Does it do what the PR or commit says? Check edge cases: empty or missing input, errors, wrong or
      inverted conditions, off-by-one.
@@ -67,15 +68,46 @@ when the user asks for a fresh tour.
 
 ## 3. Choose what to show
 
-Show the lines a reviewer must read: logic, conditions, queries, permission checks, data writes, public
-contracts, error handling, and anything risky. Show 2 to 20 lines a step. A step may also show unchanged
-lines, or lines from another file, when they prove a point (the migration that makes a column unique).
+A tour is good when the reviewer reads every line the verdict depends on and little else. Both mistakes cost:
+a hidden line that mattered lets a bug through, and a shown line that didn't matter spends the reviewer's
+attention until they start to skim.
 
-Skip routine lines, and give each group of them a reason: imports, comments that say what the code already
-says, version bumps, lockfiles and generated files, wrappers and boilerplate, formatting, test bodies (show
-the test names instead), and docs that repeat the tour. Judge each line yourself. A line that looks like a
-comment can be code: a build directive (`//go:embed`, `//go:build`), an attribute (`#[IsGranted]`), a type
-checker switch (`// @ts-nocheck`). Show those when they matter.
+Put each changed line to one test: **if this line were subtly wrong, would something real go wrong, and is
+reading it the only way the reviewer would notice?** Show the lines that pass it: a condition or a branch, a
+query, a permission or ownership check, a data write, error handling, a public contract (an API's shape, a
+schema's keys, checks and deletion rules, a sentence that promises users something), a setting that changes
+behavior, anything risky or surprising. A step may also show unchanged lines, or lines from another file, when
+they prove a point (the migration that makes a column unique).
+
+Skip the rest, and give each group of skipped lines a reason that says what the lines are: imports, comments
+that say what the code already says, version bumps, lockfiles and generated files, formatting, declarations
+with no rule in them (a plain field or column), plumbing that only passes values along, and docs that repeat
+the tour. A reason has to be true of every line in its group: split a group before you stretch its reason.
+
+Some code repeats what a step already shows (the same handler for a second event) or what the repo already has
+(a table a migration makes again, a script moved to another file). Compare the two line by line. Judge the
+lines that differ like any other line, and skip the identical ones with a reason that names what they repeat.
+Show a check the reviewer has to see for itself (who may do this) even when it is a repeat.
+
+Judge each line by what it does, not by where it sits. A line in a config file, a script or a migration can
+decide behavior: a flag in a deploy command, a foreign key. A line that looks like a comment can be code: a
+build directive (`//go:embed`, `//go:build`), an attribute (`#[IsGranted]`), a type checker switch
+(`// @ts-nocheck`). An annotation or a decorator can change what the code does (`@Transactional`,
+`@PreAuthorize`). Show those when they pass the test.
+
+Keep ranges tight. A range holds the lines that carry the step's point and the few lines needed to read them,
+such as the function's first line. It doesn't hold the whole function when four of its lines matter.
+
+**Tests.** Read every test body. When a test checks what its name says, skip the body and show the test names
+in a step at the end of their flow. Show the part of a test that doesn't: an assertion that cannot fail, a
+check on the wrong thing, a name that promises more than the body proves.
+
+**A tour is as long as the change needs, and no longer.** There is no limit on steps and no number to reach: a
+big pull request may need forty steps, and a big rename two. Each step makes one point and shows at most 20
+lines, counting every line in its ranges except removed ones. One line is enough when one line decides it.
+Split a step that grows past 20. Show removed lines when what was removed matters (a check that is gone).
+Otherwise skip them, with a reason that says what replaced them. When a change has several flows, start each
+title with its flow ("Invites: check the token"), so the list of steps reads as a map of the change.
 
 Every changed line must be either shown in a step or listed as skipped. Gitceps lists blank lines by itself
 and refuses a tour that leaves anything else out, telling you exactly which lines. The lines of a deleted file
@@ -83,11 +115,10 @@ are `["path", 1, 1, "del"]`. New, deleted, renamed and binary files, mode change
 the tour's file list by themselves; say so in a step when one matters (a script that became executable, a
 file that held a security check).
 
-Use at most 7 steps. A change that needs more is really several changes: write one tour for each part.
-
 ## 4. Write the tour file
 
-Save it in the tours folder as `<repo>-<PR number or short hash>.json`, creating the folder if needed.
+Save it in the tours folder as `<repo>-<PR number or short hash>.json`, creating the folder if needed. `<repo>`
+is the name of the repository's folder, and a short hash is the first 7 characters.
 
 ```json
 {
@@ -112,20 +143,25 @@ Save it in the tours folder as `<repo>-<PR number or short hash>.json`, creating
     { "reason": "Test bodies (the test names are in step 6)", "ranges": [["test/reset.test.ts", 12, 60]] }
   ],
   "summary": "Two or three sentences: what the change does, and whether it holds up.",
-  "flag": "What to fix before merging, if anything. Leave it out when there's nothing."
+  "flag": "What to fix before merging, if anything."
 }
 ```
 
 - `ranges`: `["path", from, to]` in the file as of head. It shows those lines together with the lines removed
   just before them. Add `"nodel"` to leave the removed lines out, or `"del"` to show only the removed lines
-  (`["path", 58, 58, "del"]` for lines removed before line 58, or before where the file ends).
+  (`["path", 58, 58, "del"]` for lines removed before line 58, or before where the file ends). Ranges under
+  `skipped` are written the same way.
 - `links`: the host's link to a line range, with `{head}`, `{path}`, `{from}` and `{to}`. Bitbucket:
   `https://bitbucket.org/<workspace>/<repo>/src/{head}/{path}#lines-{from}:{to}`. Leave it out for a repo
   with no remote.
 - `number`: the PR number. Leave it out for commits.
-- `note`: one finding for the step. `good` for a check that holds, `warn` for a problem. `source` is the line
-  that proves it, as `path:line`.
+- `why`: what the step's code does and why it is there. Two or three short sentences, 40 words at most.
+- `note`: one finding for the step. `good` for a check that holds, `warn` for a problem, large or small, or
+  for what an `unsure` step could not confirm. `source` is the line that proves it, or the line it is about,
+  as `path:line`, in any file of the repo. Leave `note` out on a step with nothing to point out.
 - `bro`: Push Bro's take on the step, shown in quotes under it. One or two short sentences.
+- `flag`: what to fix, the most important first: a bug, then a gap such as a missing test. Leave it out when
+  there is nothing to fix.
 - The first step usually has `"ranges": []`. It says what the change is for, and the window shows the list
   of changed files.
 
@@ -141,11 +177,11 @@ at most each:
 | react | when | bubbles |
 |---|---|---|
 | `intro` | the first step | 2: an opener, then a one-liner about the change |
-| `nod` | a plain step | 2 |
+| `nod` | a plain step with nothing to look at twice | 2 |
 | `inspect` | a step worth a close look that holds up | 2: while he reads, then his verdict |
 | `guard` | a check that refuses what it should | 4: while he reads, a shout (the camera zooms in), the refusal (usually "NOPE."), then praise |
-| `alarm` | a real bug | 3: while he reads, a shout, then the problem. He ends with "NOPE." himself |
-| `nitpick` | good work with one small thing | 3: praise, the doubt, the advice |
+| `alarm` | a real bug, whether this change made it or left it in | 3: while he reads, a shout, then the problem. He ends with "NOPE." himself |
+| `nitpick` | a step that works but has a small problem or a gap (a missing test, a test that proves less than its name, an input nobody checks) | 3: praise, the doubt, the advice |
 | `unsure` | a step you couldn't confirm | 1: while he reads. He then says "check this one yourself." |
 
 ## 6. Show it

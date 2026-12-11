@@ -17,8 +17,7 @@
         ["logo.bin", 1, 1], ["missing.txt", 1, 1], ["win.txt", 3, 9], ["src/app.js", 4, 5]
       ]
     },
-    { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "note": { "kind": "good", "text": "n", "source": "nocolon" }, "ranges": [] },
-    { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }, { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }, { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }, { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }, { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }, { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] }
+    { "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "note": { "kind": "good", "text": "n", "source": "nocolon" }, "ranges": [] }
   ],
   "skipped": [{ "reason": "r", "ranges": [["gone.txt", 2, 2, "del"], ["long.txt", 1, 320]] }]
 }

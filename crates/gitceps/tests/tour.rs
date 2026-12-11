@@ -163,3 +163,38 @@ fn a_broken_tour_gets_every_problem_at_once() {
     let expected = std::fs::read_to_string(format!("{FIXTURES}/broken.txt")).unwrap();
     assert_eq!(String::from_utf8_lossy(&output.stderr), expected);
 }
+
+/// full.json with its steps replaced by what `steps` makes of them, saved beside the fixture repo.
+fn with_steps(dir: &TempDir, file: &str, steps: impl FnOnce(&mut Vec<Value>)) {
+    let mut tour: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("full.json")).unwrap()).unwrap();
+    steps(tour["steps"].as_array_mut().unwrap());
+    std::fs::write(dir.path().join(file), tour.to_string()).unwrap();
+}
+
+#[test]
+fn a_tour_is_as_long_as_its_change_needs() {
+    let dir = fixture();
+    with_steps(&dir, "long.json", |steps| {
+        let more =
+            serde_json::json!({ "title": "t", "why": "w", "bro": "b", "react": "nod", "bubbles": [], "ranges": [] });
+        steps.extend(std::iter::repeat_n(more, 40));
+    });
+    let output = tour(&dir, "long.json");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let page: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(page["steps"].as_array().unwrap().len(), 45);
+}
+
+#[test]
+fn a_tour_with_no_steps_is_refused() {
+    let dir = fixture();
+    with_steps(&dir, "empty.json", Vec::clear);
+    let output = tour(&dir, "empty.json");
+    assert!(!output.status.success());
+    let problems = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        problems.starts_with("A tour needs at least one step; this one has none.\n"),
+        "{problems}"
+    );
+}

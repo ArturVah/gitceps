@@ -1,4 +1,3 @@
-A tour has 1 to 7 steps; this one has 8. Split a bigger change into several tours.
 step 1: src/app.js 0-3 isn't a range of lines
 step 1: src/app.js 5-4 isn't a range of lines
 step 1: no lines were removed from context.md
